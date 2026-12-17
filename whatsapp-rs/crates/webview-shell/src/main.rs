@@ -45,8 +45,7 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     let env_info = SystemEnvInfo::detect();
 
-    let rt = tokio::runtime::Builder::new_multi_thread()
-        .worker_threads(2)
+    let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
 
@@ -55,11 +54,12 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    let ipc_server = SingleInstanceServer::bind(socket_path)?;
-    let (ipc_tx, mut ipc_rx) = mpsc::unbounded_channel();
-    let _ipc_handle = {
+    let (_ipc_handle, mut ipc_rx) = {
         let _guard = rt.enter();
-        ipc_server.spawn_loop(ipc_tx)
+        let server = SingleInstanceServer::bind(socket_path)?;
+        let (tx, rx) = mpsc::unbounded_channel();
+        let handle = server.spawn_loop(tx);
+        (handle, rx)
     };
 
     let (mpris_tx, mut mpris_rx) = mpsc::unbounded_channel();
@@ -107,12 +107,19 @@ fn main() -> Result<()> {
         }
     });
 
+    let rt_handle = rt.handle().clone();
+    std::thread::Builder::new()
+        .name("tokio-runtime".into())
+        .spawn(move || {
+            rt.block_on(std::future::pending::<()>());
+        })?;
+
     let _ = env_info;
     run_desktop_shell(
         event_loop,
-        rt.handle().clone(),
+        rt_handle,
         settings_store,
-        settings,
+        &settings,
         cli.minimized,
         mpris,
     )

@@ -19,7 +19,7 @@ clap.workspace = true
 directories.workspace = true
 gtk.workspace = true
 http = "1.6.0"
-libmimalloc-sys = "0.1.49"
+libmimalloc-sys = { version = "0.1.49", features = ["extended"] }
 mimalloc.workspace = true
 open.workspace = true
 serde.workspace = true

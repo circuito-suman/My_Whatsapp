@@ -107,8 +107,60 @@ pub fn show_settings_dialog(current: &AppSettings) -> Option<AppSettings> {
     dialog.set_default_size(500, 360);
 
     let notebook = gtk::Notebook::new();
+    let (general_box, dir_entry, auto_dl, start_min, close_tray) = build_general_tab(current);
+    notebook.append_page(&general_box, Some(&gtk::Label::new(Some("General"))));
 
-    // General tab
+    let (appearance_box, theme_combo, zoom_combo) = build_appearance_tab(current);
+    notebook.append_page(&appearance_box, Some(&gtk::Label::new(Some("Appearance"))));
+
+    let (notif_box, notif_enabled, notif_preview) = build_notifications_tab(current);
+    notebook.append_page(&notif_box, Some(&gtk::Label::new(Some("Notifications"))));
+
+    dialog.content_area().pack_start(&notebook, true, true, 0);
+    dialog.show_all();
+
+    let result = if dialog.run() == gtk::ResponseType::Accept {
+        let mut updated = current.clone();
+        let entered_dir = dir_entry.text().trim().to_owned();
+        if !entered_dir.is_empty() {
+            updated.download_directory = PathBuf::from(entered_dir);
+        }
+        updated.auto_download = auto_dl.is_active();
+        updated.start_minimized = start_min.is_active();
+        updated.close_to_tray = close_tray.is_active();
+        if let Some(id) = theme_combo.active_id()
+            && let Ok(code) = id.parse::<i32>()
+        {
+            updated.theme_mode = ThemeMode::from_code(code);
+        }
+        if let Some(id) = zoom_combo.active_id()
+            && let Ok(zoom) = id.parse::<f64>()
+        {
+            updated.zoom_factor = zoom.clamp(0.5, 2.0);
+        }
+        updated.notifications_enabled = notif_enabled.is_active();
+        updated.show_notification_preview = notif_preview.is_active();
+        Some(updated)
+    } else {
+        None
+    };
+
+    // SAFETY: `dialog.run()` has returned and no widgets inside `dialog` are borrowed beyond this scope.
+    unsafe {
+        dialog.destroy();
+    }
+    result
+}
+
+fn build_general_tab(
+    current: &AppSettings,
+) -> (
+    gtk::Box,
+    gtk::Entry,
+    gtk::CheckButton,
+    gtk::CheckButton,
+    gtk::CheckButton,
+) {
     let general_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
     general_box.set_margin_top(12);
     general_box.set_margin_bottom(12);
@@ -160,9 +212,10 @@ pub fn show_settings_dialog(current: &AppSettings) -> Option<AppSettings> {
     general_box.pack_start(&auto_dl, false, false, 0);
     general_box.pack_start(&start_min, false, false, 0);
     general_box.pack_start(&close_tray, false, false, 0);
-    notebook.append_page(&general_box, Some(&gtk::Label::new(Some("General"))));
+    (general_box, dir_entry, auto_dl, start_min, close_tray)
+}
 
-    // Appearance tab
+fn build_appearance_tab(current: &AppSettings) -> (gtk::Box, gtk::ComboBoxText, gtk::ComboBoxText) {
     let appearance_box = gtk::Box::new(gtk::Orientation::Vertical, 10);
     appearance_box.set_margin_top(12);
     appearance_box.set_margin_bottom(12);
@@ -186,11 +239,9 @@ pub fn show_settings_dialog(current: &AppSettings) -> Option<AppSettings> {
     ] {
         zoom_combo.append(Some(id), lbl);
     }
-    zoom_combo.set_active_id(Some(
-        &format!("{:.2}", current.zoom_factor)
-            .trim_end_matches('0')
-            .trim_end_matches('.'),
-    ));
+    let formatted_zoom = format!("{:.2}", current.zoom_factor);
+    let trimmed_zoom = formatted_zoom.trim_end_matches('0').trim_end_matches('.');
+    zoom_combo.set_active_id(Some(trimmed_zoom));
     if zoom_combo.active_id().is_none() {
         zoom_combo.set_active_id(Some("1.0"));
     }
@@ -204,9 +255,12 @@ pub fn show_settings_dialog(current: &AppSettings) -> Option<AppSettings> {
     appearance_box.pack_start(&theme_combo, false, false, 0);
     appearance_box.pack_start(&gtk::Label::new(Some("Interface Zoom:")), false, false, 0);
     appearance_box.pack_start(&zoom_combo, false, false, 0);
-    notebook.append_page(&appearance_box, Some(&gtk::Label::new(Some("Appearance"))));
+    (appearance_box, theme_combo, zoom_combo)
+}
 
-    // Notifications tab
+fn build_notifications_tab(
+    current: &AppSettings,
+) -> (gtk::Box, gtk::CheckButton, gtk::CheckButton) {
     let notif_box = gtk::Box::new(gtk::Orientation::Vertical, 10);
     notif_box.set_margin_top(12);
     notif_box.set_margin_bottom(12);
@@ -221,42 +275,7 @@ pub fn show_settings_dialog(current: &AppSettings) -> Option<AppSettings> {
     notif_preview.set_active(current.show_notification_preview);
     notif_box.pack_start(&notif_enabled, false, false, 0);
     notif_box.pack_start(&notif_preview, false, false, 0);
-    notebook.append_page(&notif_box, Some(&gtk::Label::new(Some("Notifications"))));
-
-    dialog.content_area().pack_start(&notebook, true, true, 0);
-    dialog.show_all();
-
-    let result = if dialog.run() == gtk::ResponseType::Accept {
-        let mut updated = current.clone();
-        let entered_dir = dir_entry.text().trim().to_owned();
-        if !entered_dir.is_empty() {
-            updated.download_directory = PathBuf::from(entered_dir);
-        }
-        updated.auto_download = auto_dl.is_active();
-        updated.start_minimized = start_min.is_active();
-        updated.close_to_tray = close_tray.is_active();
-        if let Some(id) = theme_combo.active_id()
-            && let Ok(code) = id.parse::<i32>()
-        {
-            updated.theme_mode = ThemeMode::from_code(code);
-        }
-        if let Some(id) = zoom_combo.active_id()
-            && let Ok(zoom) = id.parse::<f64>()
-        {
-            updated.zoom_factor = zoom.clamp(0.5, 2.0);
-        }
-        updated.notifications_enabled = notif_enabled.is_active();
-        updated.show_notification_preview = notif_preview.is_active();
-        Some(updated)
-    } else {
-        None
-    };
-
-    // SAFETY: `dialog.run()` has returned and no widgets inside `dialog` are borrowed beyond this scope.
-    unsafe {
-        dialog.destroy();
-    }
-    result
+    (notif_box, notif_enabled, notif_preview)
 }
 
 /// Prompts the user for Monitor vs Application Window screen-share scope.
@@ -385,11 +404,11 @@ impl MediaGalleryPanel {
     }
 
     /// Replaces the gallery entries with newly scanned media URLs.
-    pub fn set_items(&self, new_urls: Vec<String>) {
+    pub fn set_items(&self, new_urls: &[String]) {
         for child in self.list_box.children() {
             self.list_box.remove(&child);
         }
-        *self.urls.borrow_mut() = new_urls.clone();
+        (*self.urls.borrow_mut()).clone_from(&new_urls.to_vec());
         if new_urls.is_empty() {
             let lbl = gtk::Label::new(Some("No media found in view"));
             lbl.set_sensitive(false);

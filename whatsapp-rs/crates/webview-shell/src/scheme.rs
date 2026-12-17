@@ -42,17 +42,14 @@ pub fn handle_wa_media_request<F>(
             .and_then(|v| v.to_str().ok());
 
         let uri = request.uri().to_string();
-        let endpoint = match validate_scheme_request(&uri, initiator) {
-            Ok(ep) => ep,
-            Err(_) => {
-                let resp = Response::builder()
-                    .status(StatusCode::FORBIDDEN)
-                    .header(CONTENT_TYPE, "text/plain")
-                    .body(b"Forbidden".to_vec())
-                    .unwrap_or_default();
-                responder.respond(resp);
-                return;
-            }
+        let Ok(endpoint) = validate_scheme_request(&uri, initiator) else {
+            let resp = Response::builder()
+                .status(StatusCode::FORBIDDEN)
+                .header(CONTENT_TYPE, "text/plain")
+                .body(b"Forbidden".to_vec())
+                .unwrap_or_default();
+            responder.respond(resp);
+            return;
         };
 
         if request.method() == Method::OPTIONS {
@@ -92,7 +89,7 @@ fn handle_transcode(data: &[u8], cache_dir: &Path, responder: RequestAsyncRespon
     let hash = sha256_hex(data);
     let cached_webm = transcode_dir.join(format!("{hash}.webm"));
 
-    if !cached_webm.exists() || fs::metadata(&cached_webm).map(|m| m.len()).unwrap_or(0) == 0 {
+    if !cached_webm.exists() || fs::metadata(&cached_webm).map_or(0, |m| m.len()) == 0 {
         let in_path = transcode_dir.join(format!("{hash}_in.mp4"));
         if fs::write(&in_path, data).is_ok() {
             let opts = MediaTranscodeOptions::default();
@@ -119,10 +116,7 @@ fn handle_transcode(data: &[u8], cache_dir: &Path, responder: RequestAsyncRespon
                     ])
                     .status()
             {
-                ok = status.success()
-                    && fs::metadata(&cached_webm)
-                        .map(|m| m.len() > 0)
-                        .unwrap_or(false);
+                ok = status.success() && fs::metadata(&cached_webm).is_ok_and(|m| m.len() > 0);
             }
 
             if !ok {

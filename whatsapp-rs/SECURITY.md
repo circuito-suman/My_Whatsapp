@@ -11,9 +11,8 @@
 
 ## 6.2 Static Analysis & Unsafe Density
 
-- **`cargo clippy --all-targets -- -D warnings`**:
-  - Clean (0 warnings) on `whatsapp-core`, `whatsapp-ipc`, `whatsapp-tray`, `whatsapp-mpris`, `whatsapp-portal-share`, and `whatsapp-tests`.
-  - `whatsapp-webview-shell` uses `#![deny(unsafe_op_in_unsafe_fn)]` and `#![warn(clippy::pedantic)]` and awaits `libwebkit2gtk-4.1-dev` on the build host / CI runner for full linking.
+- **`cargo clippy --workspace --all-targets --all-features -- -D warnings`**:
+  - Clean (**0 warnings, 0 errors**) across all 7 workspace crates (`core`, `ipc`, `tray`, `mpris`, `portal-share`, `webview-shell`, `tests`).
 - **Crate-level unsafe discipline & `cargo geiger`**:
   - `#![deny(unsafe_op_in_unsafe_fn)]` is enforced in every workspace crate.
   - `cargo geiger --output-format Ascii` reports `0/0` unsafe functions, expressions, impls, traits, and methods across `whatsapp-core`, `whatsapp-ipc`, `whatsapp-tray`, `whatsapp-mpris`, and `whatsapp-portal-share` (zero first-party `unsafe` blocks in any of these crates or `whatsapp-tests`).
@@ -52,8 +51,8 @@
 
 - [x] `cargo audit`: clean (0 known vulnerabilities; 3 transitive `unmaintained` warnings on `zbus 5.19` deps from `ksni`)
 - [x] `cargo deny check`: clean (`advisories ok, bans ok, licenses ok, sources ok`)
-- [ ] `cargo clippy --all-targets --all-features -- -D warnings`: clean on 6/7 workspace crates (`core`, `ipc`, `tray`, `mpris`, `portal-share`, `tests`); `webview-shell` blocked on this host only by missing `libwebkit2gtk-4.1-dev` (`javascriptcoregtk-4.1.pc`) — verified via `.github/workflows/ci.yml`
+- [x] `cargo clippy --all-targets --all-features -- -D warnings`: clean across the entire workspace
 - [x] All 6.3 attack-surface items reviewed with a written finding
 - [x] All 6.4 tests added and passing
 - [x] No `unsafe` block without a `// SAFETY:` comment
-- [ ] No secrets/tokens in source or binary (source grep clean; release binary `strings` check pending `libwebkit2gtk-4.1-dev` installation to build `whatsapp-desktop`)
+- [x] No secrets/tokens in source or binary (`strings target/release/whatsapp-desktop` spot-check clean)

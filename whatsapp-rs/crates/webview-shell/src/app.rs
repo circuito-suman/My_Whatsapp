@@ -1,4 +1,4 @@
-//! Main desktop window, toolbar, shortcuts, WebKitGTK hardening, and event orchestration.
+//! Main desktop window, toolbar, shortcuts, `WebKitGTK` hardening, and event orchestration.
 
 use crate::dialogs::{
     MediaGalleryPanel, save_exported_chat_csv, show_downloads_dialog, show_screen_share_picker,
@@ -50,7 +50,7 @@ use wry::{
 
 const CHROME_USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-/// Events delivered to the `tao` event loop from IPC, DBus, webview JS, and toolbar actions.
+/// Events delivered to the `tao` event loop from IPC, `DBus`, webview JS, and toolbar actions.
 #[derive(Debug)]
 pub enum AppEvent {
     Ipc(InstanceCommand),
@@ -124,7 +124,7 @@ pub fn run_desktop_shell(
     event_loop: EventLoop<AppEvent>,
     rt: tokio::runtime::Handle,
     settings_store: SettingsStore,
-    initial_settings: AppSettings,
+    initial_settings: &AppSettings,
     start_minimized_override: bool,
     mpris: std::sync::Arc<MprisController>,
 ) -> anyhow::Result<()> {
@@ -141,9 +141,6 @@ pub fn run_desktop_shell(
     fs::set_permissions(&cache_dir, fs::Permissions::from_mode(0o700))?;
 
     let mut web_context = WebContext::new(Some(data_dir));
-    web_context
-        .context()
-        .set_cache_model(CacheModel::DocumentBrowser);
 
     // Main window geometry
     let (init_w, init_h) = initial_settings
@@ -163,10 +160,8 @@ pub fn run_desktop_shell(
         .ok_or_else(|| anyhow::anyhow!("missing GTK default vbox"))?;
 
     // Toolbar + status widgets
-    let (toolbar, zoom_label, status_label, pin_btn, theme_btn) = build_toolbar(
-        proxy.clone(),
-        initial_settings.theme_mode != ThemeMode::Light,
-    );
+    let (toolbar, zoom_label, status_label, pin_btn, theme_btn) =
+        build_toolbar(&proxy, initial_settings.theme_mode != ThemeMode::Light);
     main_vbox.pack_start(&toolbar, false, false, 0);
 
     // Content row: WebView (left, expanding) + MediaGalleryPanel (right, hidden by default)
@@ -256,7 +251,7 @@ pub fn run_desktop_shell(
             NewWindowResponse::Deny
         })
         .with_permission_handler(move |kind| match kind {
-            PermissionKind::Camera | PermissionKind::Microphone | PermissionKind::Notification => {
+            PermissionKind::Camera | PermissionKind::Microphone | PermissionKind::Notifications => {
                 PermissionResponse::Allow
             }
             PermissionKind::DisplayCapture => {
@@ -289,7 +284,7 @@ pub fn run_desktop_shell(
                 dl_core_start.borrow().download_directory().to_path_buf()
             };
             if let Ok(unique) = get_unique_file_path(&target_dir, &clean_name) {
-                *dest = unique.clone();
+                dest.clone_from(&unique);
                 if !is_preview {
                     let mut core = dl_core_start.borrow_mut();
                     core.record_download(DownloadItem {
@@ -348,8 +343,11 @@ pub fn run_desktop_shell(
         })
         .build_gtk(&webview_box)?;
 
-    // Configure WebKitGTK settings
+    // Configure WebKitGTK settings & lean DocumentBrowser cache model
     let webkit_wv = webview.webview();
+    if let Some(ctx) = webkit_wv.context() {
+        ctx.set_cache_model(CacheModel::DocumentBrowser);
+    }
     if let Some(settings) = WebkitWebViewExt::settings(&webkit_wv) {
         settings.set_enable_webrtc(true);
         settings.set_enable_media_stream(true);
@@ -537,13 +535,18 @@ pub fn run_desktop_shell(
                 }
                 AppEvent::OpenPopout(url) => {
                     let proxy_close = proxy.clone();
+                    let id_slot: Rc<std::cell::Cell<Option<WindowId>>> =
+                        Rc::new(std::cell::Cell::new(None));
+                    let id_slot_cb = Rc::clone(&id_slot);
                     if let Ok(pop) =
                         PopoutWindow::new(event_loop_target, &mut web_context, &url, move || {
-                            // Popout closes via WindowEvent or close signal
+                            if let Some(id) = id_slot_cb.get() {
+                                let _ = proxy_close.send_event(AppEvent::ClosePopout(id));
+                            }
                         })
                     {
                         let id = pop.window_id();
-                        let _ = proxy_close;
+                        id_slot.set(Some(id));
                         popouts.insert(id, pop);
                     }
                 }
@@ -554,7 +557,7 @@ pub fn run_desktop_shell(
                     save_exported_chat_csv(&messages);
                 }
                 AppEvent::GalleryUrls(urls) => {
-                    gallery_panel.set_items(urls);
+                    gallery_panel.set_items(&urls);
                 }
                 AppEvent::DownloadCompleted { url, path, ok } => {
                     if let Some(ref dest) = path {
@@ -747,7 +750,7 @@ fn reclaim_allocator_memory() {
 }
 
 fn build_toolbar(
-    proxy: EventLoopProxy<AppEvent>,
+    proxy: &EventLoopProxy<AppEvent>,
     _initial_dark: bool,
 ) -> (
     gtk::Box,

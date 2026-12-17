@@ -65,7 +65,7 @@ impl PopoutWindow {
                 | PermissionKind::DisplayCapture => PermissionResponse::Allow,
                 _ => PermissionResponse::Default,
             })
-            .build_gtk(&vbox)?;
+            .build_gtk(vbox)?;
 
         let webkit_wv = webview.webview();
         if let Some(settings) = WebkitWebViewExt::settings(&webkit_wv) {
