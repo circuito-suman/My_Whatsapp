@@ -6,6 +6,7 @@ members = [
     "crates/tray",
     "crates/mpris",
     "crates/portal-share",
+    "crates/webview-shell",
 ]
 
 [workspace.package]
