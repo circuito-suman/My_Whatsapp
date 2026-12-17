@@ -544,6 +544,7 @@ fn test_download_permissions_0644_across_traversal_table() {
         ("/etc/shadow", "application/octet-stream"),
         ("evil\0payload.sh", "application/x-sh"),
         ("report\u{202E}gpj.exe", "application/octet-stream"),
+        ("df\x7f.>>.1", "application/pdf"),
         ("...", "image/png"),
         ("", "application/pdf"),
     ];

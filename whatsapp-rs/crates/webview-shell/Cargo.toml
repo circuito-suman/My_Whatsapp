@@ -29,9 +29,9 @@ time.workspace = true
 tokio.workspace = true
 url.workspace = true
 webkit2gtk.workspace = true
-whatsapp-core = { path = "../core" }
-whatsapp-ipc = { path = "../ipc" }
-whatsapp-mpris = { path = "../mpris" }
-whatsapp-portal-share = { path = "../portal-share" }
-whatsapp-tray = { path = "../tray" }
+whatsapp-core = { version = "1.1.0", path = "../core" }
+whatsapp-ipc = { version = "1.1.0", path = "../ipc" }
+whatsapp-mpris = { version = "1.1.0", path = "../mpris" }
+whatsapp-portal-share = { version = "1.1.0", path = "../portal-share" }
+whatsapp-tray = { version = "1.1.0", path = "../tray" }
 wry.workspace = true

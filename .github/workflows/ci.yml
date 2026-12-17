@@ -1,53 +1,70 @@
-name: CI Build & Automated Tests
+name: Rust CI & Security Audit
 
 on:
   push:
-    branches: [ master, main ]
+    branches: [ rust, master, main ]
   pull_request:
-    branches: [ master, main ]
+    branches: [ rust, master, main ]
   workflow_dispatch:
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
-  build-and-test:
-    name: Build & Verify (Ubuntu 24.04 LTS)
+  build-test-audit:
+    name: Build, Test, Clippy, Fmt, Audit & Deny (Ubuntu 24.04)
     runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
-      - name: Install Build Dependencies
+      - name: Install Linux WebKitGTK & PipeWire Build Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            cmake \
-            ninja-build \
-            build-essential \
-            qt6-base-dev \
-            qt6-base-private-dev \
-            qt6-webengine-dev \
-            qt6-declarative-dev \
-            libgl1-mesa-dev \
-            libx11-dev \
-            libva-dev \
+            pkg-config \
+            libgtk-3-dev \
+            libwebkit2gtk-4.1-dev \
             libpipewire-0.3-dev \
-            libpulse-dev
+            libsoup-3.0-dev
 
-      - name: Configure CMake
-        run: |
-          cmake -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_CXX_STANDARD=20
+      - name: Setup Rust Toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
 
-      - name: Build Targets
-        run: |
-          cmake --build build -j4
+      - name: Cache Cargo Dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: whatsapp-rs
 
-      - name: Run Automated Test Suite
+      - name: Format Check
+        working-directory: whatsapp-rs
+        run: cargo fmt --check
+
+      - name: Clippy Check
+        working-directory: whatsapp-rs
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+      - name: Run Tests
+        working-directory: whatsapp-rs
         env:
-          QT_QPA_PLATFORM: offscreen
+          WHATSAPP_TEST_MODE: "1"
+        run: cargo test --workspace
+
+      - name: Build Release Binary
+        working-directory: whatsapp-rs
         run: |
-          cd build
-          ctest --output-on-failure
+          cargo build --release --bin whatsapp-desktop
+          ls -lh target/release/whatsapp-desktop
+
+      - name: Install cargo-audit and cargo-deny
+        run: |
+          cargo install --locked cargo-audit cargo-deny
+
+      - name: Security Advisory & Dependency Policy Audit
+        working-directory: whatsapp-rs
+        run: |
+          cargo audit
+          cargo deny check

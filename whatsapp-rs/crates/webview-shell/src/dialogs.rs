@@ -86,6 +86,7 @@ pub fn show_downloads_dialog(download_dir: &std::path::Path, history: &[Download
     content.pack_start(&scrolled, true, true, 0);
     dialog.show_all();
     dialog.run();
+    // SAFETY: `dialog.run()` has returned and no widgets inside `dialog` are borrowed beyond this scope.
     unsafe {
         dialog.destroy();
     }
@@ -136,6 +137,7 @@ pub fn show_settings_dialog(current: &AppSettings) -> Option<AppSettings> {
         {
             dir_entry_clone.set_text(&folder.to_string_lossy());
         }
+        // SAFETY: `chooser.run()` has returned and no references into `chooser` outlive this block.
         unsafe {
             chooser.destroy();
         }
@@ -250,6 +252,7 @@ pub fn show_settings_dialog(current: &AppSettings) -> Option<AppSettings> {
         None
     };
 
+    // SAFETY: `dialog.run()` has returned and no widgets inside `dialog` are borrowed beyond this scope.
     unsafe {
         dialog.destroy();
     }
@@ -293,6 +296,7 @@ pub fn show_screen_share_picker() -> Option<ShareTarget> {
     } else {
         None
     };
+    // SAFETY: `dialog.run()` has returned and no widgets inside `dialog` are borrowed beyond this scope.
     unsafe {
         dialog.destroy();
     }
@@ -319,6 +323,7 @@ pub fn save_exported_chat_csv(messages: &[ChatMessage]) {
     {
         let _ = export_csv_to_file(&path, messages);
     }
+    // SAFETY: `chooser.run()` has returned and no references into `chooser` outlive this block.
     unsafe {
         chooser.destroy();
     }

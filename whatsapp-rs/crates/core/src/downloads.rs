@@ -50,11 +50,9 @@ impl DownloadItem {
 /// characters, and appends a MIME-derived extension if missing.
 #[must_use]
 pub fn sanitize_file_name(file_name: &str, mime_type: &str) -> String {
-    // Strip path segments first if a full path or traversal string was supplied,
-    // while also stripping every traversal token and separator.
-    let without_traversal = file_name.replace("..", "");
-
-    let mut clean: String = without_traversal
+    // Strip illegal/control/bidi characters FIRST so stripping them cannot
+    // re-assemble a `..` traversal sequence (e.g. `.>>.` -> `..`).
+    let mut clean: String = file_name
         .chars()
         .filter(|&c| {
             !c.is_control()
@@ -69,6 +67,10 @@ pub fn sanitize_file_name(file_name: &str, mime_type: &str) -> String {
                 )
         })
         .collect();
+
+    while clean.contains("..") {
+        clean = clean.replace("..", "");
+    }
 
     clean = clean
         .trim()

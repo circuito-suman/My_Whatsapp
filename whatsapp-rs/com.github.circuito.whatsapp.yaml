@@ -1,0 +1,39 @@
+app-id: com.github.circuito.whatsapp
+runtime: org.gnome.Platform
+runtime-version: '47'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: whatsapp-desktop
+
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=all
+  - --filesystem=xdg-download:create
+  - --filesystem=xdg-run/pipewire-0
+  - --talk-name=org.freedesktop.portal.Desktop
+  - --talk-name=org.freedesktop.portal.ScreenCast
+  - --talk-name=org.freedesktop.portal.Settings
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.mpris.MediaPlayer2.whatsapp
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/whatsapp-desktop/cargo
+
+modules:
+  - name: whatsapp-desktop
+    buildsystem: simple
+    build-commands:
+      - cargo build --release --bin whatsapp-desktop
+      - install -Dm755 target/release/whatsapp-desktop /app/bin/whatsapp-desktop
+      - install -Dm644 ../resources/icons/whatsapp.png /app/share/icons/hicolor/256x256/apps/com.github.circuito.whatsapp.png
+    sources:
+      - type: dir
+        path: .

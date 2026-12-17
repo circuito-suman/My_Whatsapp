@@ -19,8 +19,8 @@ path = "test_whatsapp.rs"
 [dependencies]
 tempfile = "3.27.0"
 tokio.workspace = true
-whatsapp-core = { path = "../crates/core" }
-whatsapp-ipc = { path = "../crates/ipc" }
-whatsapp-mpris = { path = "../crates/mpris" }
-whatsapp-portal-share = { path = "../crates/portal-share" }
-whatsapp-tray = { path = "../crates/tray" }
+whatsapp-core = { version = "1.1.0", path = "../crates/core" }
+whatsapp-ipc = { version = "1.1.0", path = "../crates/ipc" }
+whatsapp-mpris = { version = "1.1.0", path = "../crates/mpris" }
+whatsapp-portal-share = { version = "1.1.0", path = "../crates/portal-share" }
+whatsapp-tray = { version = "1.1.0", path = "../crates/tray" }
