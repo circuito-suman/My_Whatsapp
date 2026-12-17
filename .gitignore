@@ -1,6 +1,8 @@
 # Build artifacts
 build/
 build-*/
+whatsapp-rs/target/
+whatsapp-rs/fuzz/target/
 *.o
 *.a
 *.so
