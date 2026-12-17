@@ -1,0 +1,26 @@
+[package]
+name = "whatsapp-tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "1:1 ported 17-test suite plus Section 6.4 security tests for WhatsApp Desktop"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[test]]
+name = "test_whatsapp"
+path = "test_whatsapp.rs"
+
+[dependencies]
+tempfile = "3.27.0"
+tokio.workspace = true
+whatsapp-core = { path = "../crates/core" }
+whatsapp-ipc = { path = "../crates/ipc" }
+whatsapp-mpris = { path = "../crates/mpris" }
+whatsapp-portal-share = { path = "../crates/portal-share" }
+whatsapp-tray = { path = "../crates/tray" }

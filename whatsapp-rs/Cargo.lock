@@ -3167,6 +3167,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "whatsapp-tests"
+version = "1.1.0"
+dependencies = [
+ "tempfile",
+ "tokio",
+ "whatsapp-core",
+ "whatsapp-ipc",
+ "whatsapp-mpris",
+ "whatsapp-portal-share",
+ "whatsapp-tray",
+]
+
+[[package]]
 name = "whatsapp-tray"
 version = "1.1.0"
 dependencies = [
