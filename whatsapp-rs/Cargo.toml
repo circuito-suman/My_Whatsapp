@@ -5,6 +5,7 @@ members = [
     "crates/ipc",
     "crates/tray",
     "crates/mpris",
+    "crates/portal-share",
 ]
 
 [workspace.package]
@@ -26,7 +27,7 @@ missing_panics_doc = "warn"
 
 [workspace.dependencies]
 anyhow = "1.0.105"
-ashpd = "0.14.3"
+ashpd = { version = "0.14.3", features = ["screencast", "settings"] }
 base64 = "0.23.1"
 clap = { version = "4.6.10", features = ["derive"] }
 directories = "6.0.0"

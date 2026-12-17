@@ -1,0 +1,17 @@
+[package]
+name = "whatsapp-portal-share"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "xdg-desktop-portal ScreenCast (PipeWire), ColorScheme sync, and Freedesktop Notifications"
+
+[lints]
+workspace = true
+
+[dependencies]
+ashpd.workspace = true
+futures-util = "0.3.32"
+thiserror.workspace = true
+tokio.workspace = true
+zbus.workspace = true
