@@ -3,6 +3,8 @@ resolver = "2"
 members = [
     "crates/core",
     "crates/ipc",
+    "crates/tray",
+    "crates/mpris",
 ]
 
 [workspace.package]
@@ -47,7 +49,7 @@ tray-icon = { version = "0.28.0", default-features = false, features = ["ksni"] 
 url = "2.5.9"
 webkit2gtk = { version = "3.1.0", features = ["v2_40"] }
 wry = { version = "0.58.2", features = ["linux-body"] }
-zbus = { version = "6.6.0", default-features = false, features = ["tokio"] }
+zbus = { version = "6.6.0", default-features = false, features = ["tokio", "service", "proxy"] }
 
 [profile.release]
 opt-level = "z"
